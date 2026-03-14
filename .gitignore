@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.tox/
+.coverage
+.pytest_cache/
+.venv/
+venv/
+*.mo
+.DS_Store
+
+# Internal dev notes, not for external distribution
+.devnotes/
