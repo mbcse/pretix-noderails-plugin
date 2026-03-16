@@ -1,0 +1,4 @@
+recursive-include pretix_noderails/templates *
+recursive-include pretix_noderails/static *
+recursive-include pretix_noderails/locale *
+include README.md LICENSE
