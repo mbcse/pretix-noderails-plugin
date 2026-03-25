@@ -1,0 +1,5 @@
+{% load i18n %}
+<div class="alert alert-warning">
+  <strong>{% trans "NodeRails crypto payment is unavailable right now." %}</strong>
+  {% if error %}<br><small>{{ error }}</small>{% endif %}
+</div>
