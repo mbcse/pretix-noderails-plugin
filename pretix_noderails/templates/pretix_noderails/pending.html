@@ -1,0 +1,12 @@
+{% load i18n %}
+
+{% if iframe_src %}
+  <p>
+    {% trans "Your payment is still processing. Use the embedded checkout below to complete payment, or come back later — we will mark your order paid automatically once we detect the on-chain transfer." %}
+  </p>
+  {% include "pretix_noderails/checkout_payment_confirm.html" %}
+{% else %}
+  <p>
+    {% trans "Your NodeRails payment is processing. We will email you once it is confirmed on-chain." %}
+  </p>
+{% endif %}

@@ -1,0 +1,110 @@
+{% load i18n %}
+
+<div id="noderails-checkout-wrap" data-status-url="{{ status_url }}" data-expected-origin="{{ expected_origin }}" data-session-id="{{ session_id }}">
+  <p class="noderails-status" id="noderails-status">
+    {% trans "Connect your wallet below to pay. The order button will activate once payment is detected." %}
+  </p>
+
+  <iframe
+    id="noderails-checkout-iframe"
+    src="{{ iframe_src }}"
+    title="{% trans 'NodeRails checkout' %}"
+    sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin"
+    referrerpolicy="strict-origin-when-cross-origin"
+    style="width:100%; min-height:640px; border:1px solid #e5e7eb; border-radius:8px;">
+  </iframe>
+</div>
+
+<style>
+  #noderails-checkout-wrap .noderails-status { font-size: 0.95rem; margin-bottom: 0.75rem; }
+  #noderails-checkout-wrap .noderails-status.is-paid { color: #16a34a; font-weight: 600; }
+  #noderails-checkout-wrap .noderails-status.is-error { color: #b45309; }
+</style>
+
+<script>
+(function () {
+  var wrap = document.getElementById('noderails-checkout-wrap');
+  if (!wrap) { return; }
+
+  var statusEl = document.getElementById('noderails-status');
+  var statusUrl = wrap.getAttribute('data-status-url');
+  var expectedOrigin = wrap.getAttribute('data-expected-origin');
+  var paid = false;
+  var pollHandle = null;
+
+  function setStatus(text, kind) {
+    if (!statusEl) { return; }
+    statusEl.textContent = text;
+    statusEl.classList.remove('is-paid', 'is-error');
+    if (kind) { statusEl.classList.add('is-' + kind); }
+  }
+
+  function findPlaceOrderButton() {
+    return document.querySelector('button.btn-primary[type="submit"]')
+        || document.querySelector('form#order-confirmation button[type="submit"]')
+        || document.querySelector('form button[type="submit"]');
+  }
+
+  function disablePlaceOrder() {
+    var btn = findPlaceOrderButton();
+    if (btn && !paid) { btn.disabled = true; btn.dataset.noderailsLocked = '1'; }
+  }
+
+  function enablePlaceOrder() {
+    var btn = findPlaceOrderButton();
+    if (btn) { btn.disabled = false; btn.dataset.noderailsLocked = '0'; }
+  }
+
+  function markPaid() {
+    if (paid) { return; }
+    paid = true;
+    enablePlaceOrder();
+    setStatus({% trans "Payment detected. Click 'Place order' to finalise your tickets." as _detected %}'{{ _detected|escapejs }}', 'paid');
+    if (pollHandle) { clearInterval(pollHandle); pollHandle = null; }
+  }
+
+  function poll() {
+    if (paid) { return; }
+    fetch(statusUrl, { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (json) {
+        if (!json) { return; }
+        var data = json.data || json;
+        var sessionStatus = data.status;
+        var intentStatus = data.paymentIntent && data.paymentIntent.status;
+        if (intentStatus === 'AUTHORIZED' || intentStatus === 'CAPTURED' || intentStatus === 'SETTLED') {
+          markPaid();
+        } else if (sessionStatus === 'COMPLETE') {
+          markPaid();
+        } else if (sessionStatus === 'EXPIRED') {
+          setStatus({% trans "Checkout session expired — please reload the page." as _expired %}'{{ _expired|escapejs }}', 'error');
+          if (pollHandle) { clearInterval(pollHandle); pollHandle = null; }
+        }
+      })
+      .catch(function () { /* silent — we'll retry next tick */ });
+  }
+
+  var iframeEl = document.getElementById('noderails-checkout-iframe');
+
+  window.addEventListener('message', function (event) {
+    // 1. Strict origin equality (prevents `pay.noderails.com.evil.com` style prefix attacks).
+    if (event.origin !== expectedOrigin) { return; }
+    // 2. Only accept messages from OUR iframe, not from a window.open() spawned by an attacker.
+    if (iframeEl && event.source !== iframeEl.contentWindow) { return; }
+    var msg = event.data;
+    if (!msg || typeof msg !== 'object') { return; }
+    // 3. The plugin only treats postMessage as a UX accelerator — the
+    //    server-side execute_payment step re-verifies status against the
+    //    NodeRails API before actually confirming the payment.
+    if (msg.type === 'noderails:checkout-complete') {
+      markPaid();
+    } else if (msg.type === 'noderails:checkout-failed' || msg.type === 'noderails:checkout-cancelled') {
+      setStatus({% trans "Checkout did not complete — try again or pick another method." as _failed %}'{{ _failed|escapejs }}', 'error');
+    }
+  });
+
+  disablePlaceOrder();
+  poll();
+  pollHandle = window.setInterval(poll, 3000);
+})();
+</script>
