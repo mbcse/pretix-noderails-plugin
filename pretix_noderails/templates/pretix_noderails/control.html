@@ -1,0 +1,32 @@
+{% load i18n %}
+
+<dl class="dl-horizontal">
+  <dt>{% trans "Provider" %}</dt><dd>NodeRails (crypto)</dd>
+
+  {% if info.session_id %}
+    <dt>{% trans "Checkout session" %}</dt><dd><code>{{ info.session_id }}</code></dd>
+  {% endif %}
+  {% if info.payment_intent_id %}
+    <dt>{% trans "Payment intent" %}</dt><dd><code>{{ info.payment_intent_id }}</code></dd>
+  {% endif %}
+  {% if info.payment_intent_status %}
+    <dt>{% trans "Intent status" %}</dt><dd>{{ info.payment_intent_status }}</dd>
+  {% endif %}
+  {% if info.session_status %}
+    <dt>{% trans "Session status" %}</dt><dd>{{ info.session_status }}</dd>
+  {% endif %}
+  {% if info.tx_hash %}
+    <dt>{% trans "Transaction hash" %}</dt><dd><code>{{ info.tx_hash }}</code></dd>
+  {% endif %}
+  {% if info.chain_id %}
+    <dt>{% trans "Chain" %}</dt><dd>{{ info.chain_id }}</dd>
+  {% endif %}
+</dl>
+
+<form method="post" action="{% url 'plugins:pretix_noderails:refresh' organizer=request.event.organizer.slug event=request.event.slug %}">
+  {% csrf_token %}
+  <input type="hidden" name="payment" value="{{ payment.pk }}">
+  <button type="submit" class="btn btn-default btn-sm">
+    {% trans "Refresh status from NodeRails" %}
+  </button>
+</form>

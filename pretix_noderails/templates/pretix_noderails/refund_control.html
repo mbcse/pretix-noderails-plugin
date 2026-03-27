@@ -1,0 +1,18 @@
+{% load i18n %}
+
+<dl class="dl-horizontal">
+  <dt>{% trans "Provider" %}</dt><dd>NodeRails (crypto)</dd>
+  {% if info.noderails_refund_id %}
+    <dt>{% trans "Refund id" %}</dt><dd><code>{{ info.noderails_refund_id }}</code></dd>
+  {% endif %}
+  {% if info.payment_intent_id %}
+    <dt>{% trans "Payment intent" %}</dt><dd><code>{{ info.payment_intent_id }}</code></dd>
+  {% endif %}
+  {% if info.tx_hash %}
+    <dt>{% trans "Transaction hash" %}</dt><dd><code>{{ info.tx_hash }}</code></dd>
+  {% endif %}
+</dl>
+
+<p class="help-block">
+  {% trans "The refund will be marked complete once NodeRails confirms the on-chain refund transaction via webhook." %}
+</p>
